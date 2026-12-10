@@ -241,7 +241,7 @@ aliyun-captcha-v3-inpaint-solver/
 
 ## 8. 版本记录
 
-当前：`v0.2.0` · 2026-12-11 · Python 3.10+ / Chrome 158 headful 实测
+当前：**v0.2.0** · 2026-12-11 · Python 3.10+ / Chrome 158 headful 实测
 
 | 版本 | 日期 | 变更 |
 |---|---|---|
