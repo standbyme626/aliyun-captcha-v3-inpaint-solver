@@ -1,12 +1,12 @@
 """滑块位移 ↔ 拼图位移 的二次映射。
 
-实测（阿里云验证码 2.0 V3 INPAINTING）：
+实测（拼图滑块验证（INPAINTING 形态））：
 
     drag = 200  →  puzzle.style.left = 157.396px
     0.00355×200² + 0.0770×200 = 142 + 15.4 = 157.4   ✅
 
-公式来自公开项目 xaoLiu1222/aliyun-captcha-v3-inpainting-solver 的拟合值，
-本仓库在魔搭（ModelScope DSW）启动验证上复现并验证到 0.004px 误差。
+公式来自公开项目 某个公开实现 的拟合值，
+本仓库在目标平台（云开发实例）启动验证上复现并验证到 0.004px 误差。
 
 注意：不同站点/不同版本可能用不同的 A/B。请先用一次拖动标定：
 拖 100px，读 puzzle.left，解 A、B（两个未知数，拖两次即可）。
@@ -16,7 +16,7 @@ from __future__ import annotations
 
 import math
 
-# 阿里云 V3 INPAINTING 默认拟合系数
+# INPAINTING 形态滑块 默认拟合系数
 A = 0.00355
 B = 0.0770
 

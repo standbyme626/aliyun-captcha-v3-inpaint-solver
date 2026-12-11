@@ -24,7 +24,7 @@ def _print(obj) -> None:
 
 
 def main(argv: list[str] | None = None) -> int:
-    ap = argparse.ArgumentParser(prog="solver", description="Aliyun Captcha V3 INPAINTING solver (CDP)")
+    ap = argparse.ArgumentParser(prog="solver", description="Puzzle slider captcha solver (CDP)")
     ap.add_argument("--version", action="version", version=__version__)
     ap.add_argument("--cdp", default="http://127.0.0.1:9222", help="Chrome DevTools HTTP 端点")
     ap.add_argument("--match", default=None, help="按 URL 子串选 tab")

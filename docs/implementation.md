@@ -166,8 +166,8 @@ strict = rank_texture <= 2 and rank_edge <= 2
 所以图是从服务端 CDN 直取：
 
 ```
-static-captcha.aliyuncs.com/qst/aigc/online/{2|3}/{uuid}/inpainted_with_mask.png   ← 背景
-static-captcha.aliyuncs.com/qst/aigc/online/{2|3}/{uuid}/bitwise_and_result.png     ← 拼图条
+{CDN_HOST}/qst/aigc/online/{2|3}/{uuid}/inpainted_with_mask.png   ← 背景
+{CDN_HOST}/qst/aigc/online/{2|3}/{uuid}/bitwise_and_result.png     ← 拼图条
 ```
 
 从 `#aliyunCaptcha-img.src` 拿到 URL，`data:image/png;base64,` 内联和 http 直链两种都要处理。
@@ -232,14 +232,14 @@ JS 里 `new MouseEvent()` 合成的事件拿不到这个标记，验证码直接
 - 实例状态变成 `Starting` / `Running`
 
 **坑二：绝对不能拦 captcha 域名。** 为了"锁住图片不换"曾用
-`Network.setBlockedURLs` 拦 `*captcha-open.aliyuncs.com*`，结果把**验证码自己的 verify
+`Network.setBlockedURLs` 拦 `*{CAPTCHA_API_HOST}*`，结果把**验证码自己的 verify
 请求**也拦了——SDK 拿不到通过凭证，生成的 `CaptchaVerify` 是废的，服务端一律回：
 
 ```
 403 {"Code":10018910003,"Message":"安全验证失败，请重试"}
 ```
 
-而弹窗会正常关闭，看起来像成功了。更坑的是 `captcha-open-b.aliyuncs.com` 是备用域名，
+而弹窗会正常关闭，看起来像成功了。更坑的是 `{CAPTCHA_API_HOST}-b` 是备用域名，
 拦一个还会从另一个走。
 
 ---

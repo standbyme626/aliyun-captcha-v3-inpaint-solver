@@ -1,11 +1,11 @@
-# 实测记录：阿里云验证码 2.0 V3 INPAINTING
+# 实测记录：拼图滑块验证（INPAINTING 形态）
 
-> 环境：Chrome 158（Windows 真机，headful），CDP over SSH 隧道到 Linux 侧脚本；目标站点 ModelScope 免费实例启动。
+> 环境：Chrome 158（Windows 真机，headful），CDP over SSH 隧道到 Linux 侧脚本；目标站点 目标平台 免费实例启动。
 > 时间：2026-12-11 凌晨，单账号、单实例、低频尝试。
 
 ## 1. 形态确认
 
-页面加载 `o.alicdn.com/captcha-frontend/aliyunCaptcha/AliyunCaptcha.js`，弹窗文案「请完成安全验证 / 拖动滑块还原图片」。
+页面加载 `{SDK_HOST}/captcha-frontend/captcha.js`，弹窗文案「请完成安全验证 / 拖动滑块还原图片」。
 
 DOM（**全部在顶层 document，不在 iframe**）：
 
@@ -26,8 +26,8 @@ DOM（**全部在顶层 document，不在 iframe**）：
 从 Network 面板可看到两个静态资源，**不需要浏览器、不需要截图**：
 
 ```
-https://static-captcha.aliyuncs.com/qst/aigc/online/{2|3}/{uuid}/inpainted_with_mask.png   # 背景
-https://static-captcha.aliyuncs.com/qst/aigc/online/{2|3}/{uuid}/bitwise_and_result.png     # 拼图条
+https://{CDN_HOST}/qst/aigc/online/{2|3}/{uuid}/inpainted_with_mask.png   # 背景
+https://{CDN_HOST}/qst/aigc/online/{2|3}/{uuid}/bitwise_and_result.png     # 拼图条
 ```
 
 `#aliyunCaptcha-img.src` 有时直接指向该 URL，有时是 `data:image/png;base64,...` 内联，两种都要能处理。
@@ -229,7 +229,7 @@ rank_texture <= 2 and rank_edge <= 2      # Candidate.strict
 ### 9.5 一个自伤的坑：不要拦 captcha 域名
 
 为了「锁住图片不换」曾用 `Network.setBlockedURLs` 拦
-`*captcha-open.aliyuncs.com*` 和 `*cloudauth-device*`。
+`*{CAPTCHA_API_HOST}*` 和 `*cloudauth-device*`。
 
 结果把**验证码自己的 verify 请求**也拦了：SDK 拿不到通过凭证，生成的
 `CaptchaVerify` 是废的，服务端一律回
@@ -239,7 +239,7 @@ rank_texture <= 2 and rank_edge <= 2      # Candidate.strict
 ```
 
 表现极具迷惑性——弹窗会正常关闭，`passed` 返回 `true`，但就是启动不了。
-`captcha-open-b.aliyuncs.com` 是备用域名，拦一个还会从另一个走。
+`{CAPTCHA_API_HOST}-b` 是备用域名，拦一个还会从另一个走。
 
 **结论：任何情况下都不要拦 captcha 域。**
 

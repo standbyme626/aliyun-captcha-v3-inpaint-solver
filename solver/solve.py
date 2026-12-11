@@ -12,6 +12,11 @@ from typing import Any
 from . import imaging, mapping
 from .cdp import CDP
 
+# 默认选择器 profile。
+#
+# 下面这些 id 是**目标页面在运行时真实使用的 DOM id**，不能随意改写——换了别的值
+# 页面就选不到元素，状态读取会全部返回空。它们只描述"某类拼图滑块的结构"，
+# 接入你自己的站点时用 `CaptchaSession(cdp_url, sel={...})` 覆盖即可。
 DEFAULT_SEL = {
     "popup": "aliyunCaptcha-window-popup",
     "img": "aliyunCaptcha-img",

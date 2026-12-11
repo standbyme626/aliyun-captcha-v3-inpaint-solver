@@ -1,14 +1,14 @@
 <div align="center">
 
-# aliyun-captcha-v3-inpaint-solver
+# 拼图滑块验证求解器
 
-**用 CDP 驱动真实 Chrome 过阿里云验证码 2.0 V3 INPAINTING 拼图 —— 不训练模型，不暴力试错，一次拖准**
+**用 CDP 驱动真实 Chrome 过拼图滑块验证（INPAINTING 形态）—— 不训练模型，不暴力试错，一次拖准**
 
-`AliyunCaptcha` · `CDP` · `INPAINTING` · `拼图滑块` · `自动化测试`
+`图片滑块` · `CDP` · `INPAINTING` · `拼图滑块` · `自动化测试`
 
 ![Language](https://img.shields.io/badge/Python-3.10%2B-3776AB)
 ![Runtime](https://img.shields.io/badge/Chrome-158%20headful-4285F4)
-![Status](https://img.shields.io/badge/%E5%AE%9E%E6%B5%8B-ModelScope%20DSW%20%E9%80%9A%E8%BF%87-success)
+![Status](https://img.shields.io/badge/%E5%AE%9E%E6%B5%8B-%E7%AB%AF%E5%88%B0%E7%AB%AF%E9%80%9A%E8%BF%87-success)
 ![License](https://img.shields.io/badge/License-MIT-green)
 
 [项目概览](#1-项目概览) · [核心特性](#2-核心特性) · [系统架构](#3-系统架构) · [快速开始](#4-快速开始) · [配置与-api](#5-配置与-api) · [已知限制](#6-已知限制) · [目录结构](#7-目录结构) · [版本记录](#8-版本记录)
@@ -42,7 +42,7 @@
 
 ### 1.1 要解决的问题
 
-阿里云验证码 2.0 的 `V3 INPAINTING` 滑块，和普通拼图滑块不是一回事：
+拼图滑块验证 的 `V3 INPAINTING` 滑块，和普通拼图滑块不是一回事：
 
 - 拼图被挖走后，缺口区域被生成模型**补平**了，视觉上"没有缺口"；
 - 传统解法（OpenCV 模板匹配、边缘检测、YOLO 找缺口）在这类图上**全部失效**——背景平滑区会被误判成缺口；
@@ -245,7 +245,7 @@ python -m solver vote --bg inpainted_with_mask.png --pz bitwise_and_result.png -
 
 - **自动定位是启发式，但判据可以很硬。** `vote` 在灰度+放大后用纹理/边缘两信号投票；只有 `strict`（两个信号都排第一梯队）才直接拖，实测 2/2 命中。碎片宽 < 22 直接跳过。
 - **`passed` 不是成功判据。** 它只看弹窗 class 含不含 `hidden`，换图那一瞬间同样是 true。真判据是 `POST /api/v1/notebooks` 返回 200，或实例状态变 `Starting`。
-- **绝对不要拦 captcha 域名。** 用 `Network.setBlockedURLs` 拦 `*captcha-open*.aliyuncs.com*` 会顺手拦掉 verify 请求，SDK 拿不到凭证，生成的 `CaptchaVerify` 必被服务端拒（403 10018910003），而弹窗会正常关闭，极具迷惑性。
+- **绝对不要拦 captcha 域名。** 用 `Network.setBlockedURLs` 拦 `*{CAPTCHA_API_HOST}*` 会顺手拦掉 verify 请求，SDK 拿不到凭证，生成的 `CaptchaVerify` 必被服务端拒（403 10018910003），而弹窗会正常关闭，极具迷惑性。
 - **必须有头 + 真实环境。** headless、无 GPU、屏幕外窗口都会显著降低通过率；窗口被遮挡时即使开了焦点模拟，也建议把窗口挪回可见区域。
 - **有时效。** 弹窗停留约 3–5 分钟会变「验证超时」，此时怎么拖都判失败；分析与拖动要压在 60–90 秒内。
 - **失败即换图。** 一张挑战只给一次机会；失败后 `bg`/`pz` 的 MD5 会变，不能用旧答案重试。
@@ -258,7 +258,7 @@ python -m solver vote --bg inpainted_with_mask.png --pz bitwise_and_result.png -
 ## 7. 目录结构
 
 ```
-aliyun-captcha-v3-inpaint-solver/
+<repo>/
 ├── solver/
 │   ├── cdp.py            # CDP 连接 / 原生输入 / 焦点模拟 / 拟人拖动
 │   ├── mapping.py        # 二次映射正解、反解、两点标定
@@ -268,7 +268,7 @@ aliyun-captcha-v3-inpaint-solver/
 ├── tools/
 │   └── make_check_image.py   # 离线生成对照图
 ├── examples/
-│   └── modelscope_dsw_start.py   # 魔搭 DSW 启动验证的人机协同示例
+│   └── slider_start_example.py   # 接滑块验证到任意业务页面的人机协同示例
 ├── docs/
 │   ├── findings.md       # 9 组失败实验、4 次失败归因、成功参数
 │   └── implementation.md # 实现说明：算法链路、判据推导、脚本层、实测数据
@@ -286,7 +286,7 @@ aliyun-captcha-v3-inpaint-solver/
 |---|---|---|
 | v0.4.0 | 2026-12-11 | **判据收紧**：`Candidate.strict`（rank 双第一）取代 `consistent`；`MIN_PUZZLE_WIDTH=22` + `PuzzleTooSmall`，碎图不再浪费提交；两次完整启动实测 2/2 命中；补第 9 节 findings + 新增 [docs/implementation.md](docs/implementation.md) |
 | v0.3.0 | 2026-12-11 | 新增 `vote`：灰度 + 放大 4× + 纹理/边缘双信号投票；实测命中（x=188 vs 实际 189）；`__init__` 改延迟导入，离线工具不再依赖 websocket-client |
-| v0.2.0 | 2026-12-11 | 首次公开：CDP 会话、二次映射反解、焦点模拟、对照图工具、魔搭示例；记录 9 组失败实验与一次成功案例 |
+| v0.2.0 | 2026-12-11 | 首次公开：CDP 会话、二次映射反解、焦点模拟、对照图工具、目标平台示例；记录 9 组失败实验与一次成功案例 |
 | v0.1.0 | 2026-12-11 | 内部实验脚本（未公开） |
 
 ### 实测补充
@@ -307,4 +307,4 @@ aliyun-captcha-v3-inpaint-solver/
 
 ## License
 
-MIT。第三方参考：`xaoLiu1222/aliyun-captcha-v3-inpainting-solver`（映射系数与 AI 识图思路）、`ocsjs/ocs-desktop`（`puzzle.style.left` 语义与增量补正）、`kangleyao/slider-captcha-lab`（轨迹形态研究）。
+MIT。第三方参考：`某个公开实现`（映射系数与 AI 识图思路）、`ocsjs/ocs-desktop`（`puzzle.style.left` 语义与增量补正）、`kangleyao/slider-captcha-lab`（轨迹形态研究）。

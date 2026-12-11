@@ -1,4 +1,4 @@
-"""阿里云验证码 V3 INPAINTING 拼图求解（CDP 版）。
+"""拼图滑块验证求解器（CDP 版）。
 
 `vote` 只依赖 numpy/opencv，可以在没有 websocket-client 的环境里单独用；
 `CaptchaSession` 才需要 websocket-client（延迟导入，避免离线工具被拖累）。
