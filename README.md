@@ -60,6 +60,9 @@
 
 不做的事：不训练模型、不伪造设备指纹、不尝试无头环境、不暴力枚举位置。
 
+**算法与判据的完整推导见 [docs/implementation.md](docs/implementation.md)**——按数据流动的顺序
+讲清「哪三个信号、为什么是这三个、`strict` 阈值凭什么定在 2、脚本层踩过哪些坑」。
+
 ---
 
 ## 2. 核心特性
@@ -267,7 +270,8 @@ aliyun-captcha-v3-inpaint-solver/
 ├── examples/
 │   └── modelscope_dsw_start.py   # 魔搭 DSW 启动验证的人机协同示例
 ├── docs/
-│   └── findings.md       # 9 组失败实验、4 次失败归因、成功参数
+│   ├── findings.md       # 9 组失败实验、4 次失败归因、成功参数
+│   └── implementation.md # 实现说明：算法链路、判据推导、脚本层、实测数据
 ├── requirements.txt
 └── LICENSE
 ```
@@ -280,7 +284,7 @@ aliyun-captcha-v3-inpaint-solver/
 
 | 版本 | 日期 | 变更 |
 |---|---|---|
-| v0.4.0 | 2026-12-11 | **判据收紧**：`Candidate.strict`（rank 双第一）取代 `consistent`；`MIN_PUZZLE_WIDTH=22` + `PuzzleTooSmall`，碎图不再浪费提交；两次完整启动实测 2/2 命中；补第 9 节 findings |
+| v0.4.0 | 2026-12-11 | **判据收紧**：`Candidate.strict`（rank 双第一）取代 `consistent`；`MIN_PUZZLE_WIDTH=22` + `PuzzleTooSmall`，碎图不再浪费提交；两次完整启动实测 2/2 命中；补第 9 节 findings + 新增 [docs/implementation.md](docs/implementation.md) |
 | v0.3.0 | 2026-12-11 | 新增 `vote`：灰度 + 放大 4× + 纹理/边缘双信号投票；实测命中（x=188 vs 实际 189）；`__init__` 改延迟导入，离线工具不再依赖 websocket-client |
 | v0.2.0 | 2026-12-11 | 首次公开：CDP 会话、二次映射反解、焦点模拟、对照图工具、魔搭示例；记录 9 组失败实验与一次成功案例 |
 | v0.1.0 | 2026-12-11 | 内部实验脚本（未公开） |
