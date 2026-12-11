@@ -138,7 +138,9 @@ def vote(bg_bgr: np.ndarray, pz_bgra: np.ndarray, scale: int = 4, topk: int = 5)
     n_gray = _normalize(arr[:, 1], invert=True)  # 灰度差越小越好
     n_tex = _normalize(arr[:, 2])                # 纹理差越大越好
     n_edge = _normalize(arr[:, 3])               # 边缘差越大越好
-    score = 0.4 * n_gray + 0.3 * n_tex + 0.3 * n_edge
+    # 灰度差的区分度最弱（实测 73.72/73.86/73.91 三连，几乎是噪声），
+    # 所以权重压到 0.15；把主要权重给纹理与边缘这两个二阶信号。
+    score = 0.15 * n_gray + 0.425 * n_tex + 0.425 * n_edge
 
     order_gray = n_gray.argsort()[::-1]
     order_tex = n_tex.argsort()[::-1]
