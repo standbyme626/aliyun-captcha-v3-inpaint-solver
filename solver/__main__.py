@@ -16,7 +16,7 @@ import sys
 
 from . import __version__
 from .mapping import drag_for, puzzle_left
-from .solve import CaptchaSession
+from .vote import render_candidates, vote as vote_fn
 
 
 def _print(obj) -> None:
@@ -37,6 +37,13 @@ def main(argv: list[str] | None = None) -> int:
     p.add_argument("--out", default="check.png")
     p.add_argument("--piece-scale", type=int, default=8)
     p.add_argument("--band-scale", type=int, default=6)
+
+    p = sub.add_parser("vote", help="灰度+放大+纹理/边缘投票，给出候选 x（不动手）")
+    p.add_argument("--out", default="vote.png", help="候选贴图对比图")
+    p.add_argument("--scale", type=int, default=4)
+    p.add_argument("--topk", type=int, default=5)
+    p.add_argument("--bg", default=None, help="离线：背景图路径")
+    p.add_argument("--pz", default=None, help="离线：拼图条路径")
 
     p = sub.add_parser("solve", help="按已知目标 x 拖动")
     p.add_argument("--x", type=float, required=True, help="缺口左边缘 x（0..背景宽-拼图宽）")
@@ -60,6 +67,36 @@ def main(argv: list[str] | None = None) -> int:
         _print(out or {"hint": "use --drag or --x"})
         return 0
 
+    if args.cmd == "vote":
+        import cv2
+
+        from . import imaging
+        from .vote import render_candidates, vote as vote_fn
+
+        if args.bg and args.pz:
+            bg_img = cv2.imread(args.bg)
+            pz_img = cv2.imread(args.pz, cv2.IMREAD_UNCHANGED)
+        else:
+            from .solve import CaptchaSession as _CS
+
+            _s = _CS(args.cdp, args.match)
+            try:
+                src = _s.sources()
+            finally:
+                _s.close()
+            bg_img = imaging.decode(imaging.fetch_image(src["img"]))
+            pz_img = imaging.decode(imaging.fetch_image(src["pz"]))
+        res = vote_fn(bg_img, pz_img, scale=args.scale, topk=args.topk)
+        render_candidates(bg_img, pz_img, res.candidates, args.out)
+        _print(res.to_dict())
+        if res.consistent:
+            print(f"\n可直接: python -m solver solve --x {res.candidates[0].x:.0f}", file=sys.stderr)
+        else:
+            print("\n信号不一致，先看 " + args.out + " 再决定，或改人工。", file=sys.stderr)
+        return 0
+
+    from .solve import CaptchaSession
+
     session = CaptchaSession(args.cdp, args.match)
     try:
         if args.cmd == "state":
@@ -70,6 +107,7 @@ def main(argv: list[str] | None = None) -> int:
             _print(res.to_dict())
             print(f"\n对照图已生成: {res.check_image}", file=sys.stderr)
             print("看这张图，判断拼图内容属于背景里哪个物体，取它的左缘 x。", file=sys.stderr)
+
 
         elif args.cmd == "solve":
             out = session.drag_to(args.x, steps=args.steps)
