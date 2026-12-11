@@ -120,8 +120,9 @@ def make_check_image(
     h = max(piece_big.shape[0], band_big.shape[0])
     w = piece_big.shape[1] + 20 + band_big.shape[1]
     canvas = np.full((h, w, 3), 40, np.uint8)
-    canvas[: piece_big.shape[0], : piece_big.shape[1]] = piece_big
-    canvas[: band_big.shape[0], piece_big.shape[1] + 20 :] = band_big
+    # cut_piece() 保留 alpha 通道，这里落到底图时必须裁成 BGR，否则 RGBA 赋给 3 通道会 ValueError
+    canvas[: piece_big.shape[0], : piece_big.shape[1]] = piece_big[:, :, :3]
+    canvas[: band_big.shape[0], piece_big.shape[1] + 20 :] = band_big[:, :, :3]
 
     cv2.imwrite(out_path, canvas)
     return info

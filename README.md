@@ -234,7 +234,8 @@ python -m solver vote --bg inpainted_with_mask.png --pz bitwise_and_result.png -
 - `strict: true` = `rank_texture <= 2 且 rank_edge <= 2`，两个独立信号**都排到第一梯队** → 直接 `solve --x`
 - `consistent`（阈值 30）已被证明太松，2026-12-11 下午 7 张大碎片里放行了 5 张错的
 
-实测：`strict` 两次命中、0 次误判；`consistent` 5 次误放行。详见 [docs/findings.md](docs/findings.md) 第 9 节。
+实测：`strict` 4 次放行命中 3 次（**75%**），`consistent` 另有 5 次误放行。
+`(634, 0, 0)` 这种双第一也错过一次，所以它是强先验，不是判定式。详见 [docs/findings.md](docs/findings.md) 第 9 节。
 
 碎片宽度 < `MIN_PUZZLE_WIDTH`（22）时 `solve` 会直接抛 `PuzzleTooSmall` 并返回退出码 2，
 **不浪费一次 verify 提交**——这种图上任何统计信号都不可靠，刷新换图更划算。
@@ -243,7 +244,7 @@ python -m solver vote --bg inpainted_with_mask.png --pz bitwise_and_result.png -
 
 ## 6. 已知限制
 
-- **自动定位是启发式，但判据可以很硬。** `vote` 在灰度+放大后用纹理/边缘两信号投票；只有 `strict`（两个信号都排第一梯队）才直接拖，实测 2/2 命中。碎片宽 < 22 直接跳过。
+- **自动定位是启发式，但判据可以很硬。** `vote` 在灰度+放大后用纹理/边缘两信号投票；只有 `strict`（两个信号都排第一梯队）才直接拖，实测 4 次放行命中 3 次（75%）。碎片宽 < 22 直接跳过。
 - **`passed` 不是成功判据。** 它只看弹窗 class 含不含 `hidden`，换图那一瞬间同样是 true。真判据是 `POST /api/v1/notebooks` 返回 200，或实例状态变 `Starting`。
 - **绝对不要拦 captcha 域名。** 用 `Network.setBlockedURLs` 拦 `*{CAPTCHA_API_HOST}*` 会顺手拦掉 verify 请求，SDK 拿不到凭证，生成的 `CaptchaVerify` 必被服务端拒（403 10018910003），而弹窗会正常关闭，极具迷惑性。
 - **必须有头 + 真实环境。** headless、无 GPU、屏幕外窗口都会显著降低通过率；窗口被遮挡时即使开了焦点模拟，也建议把窗口挪回可见区域。
