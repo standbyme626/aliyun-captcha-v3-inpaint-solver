@@ -213,9 +213,9 @@ python -m solver vote --out vote.png
 python -m solver vote --bg inpainted_with_mask.png --pz bitwise_and_result.png --out vote.png
 
 # 输出
-# {"puzzle_width": 34, "content_y": [129, 173], "consistent": true,
-#  "candidates": [{"x": 188.0, "score": 0.658, "rank": {"gray": 944, "texture": 9, "edge": 12}, "agreed": true}, ...],
-#  "advice": "texture/edge 一致，可以直接拖 x=188.0"}
+# {"puzzle_width": 34, "content_y": [129, 173], "consistent": true, "strict": true,
+#  "candidates": [{"x": 209.8, "score": 0.99, "rank": {"gray": 905, "texture": 1, "edge": 0}, "agreed": true, "strict": true}, ...],
+#  "advice": "texture/edge 都排第一梯队，可以直接拖 x=209.8"}
 ```
 
 三个信号：
@@ -226,14 +226,23 @@ python -m solver vote --bg inpainted_with_mask.png --pz bitwise_and_result.png -
 | 纹理能量差 | 放大 4× 后 Laplacian 标准差之差 | **越大越好**（缺口被抹平，能量低） |
 | 边缘密度差 | 放大 4× 后 Canny 密度之差 | **越大越好** |
 
-`consistent: true` 表示纹理与边缘两个独立信号都排进前 3%，此时可以直接 `solve --x`。
-`false` 就别硬拖——说明这张图信息不足，退回人工或多看几张候选图。
+**判据用 `strict`，不是 `consistent`。**
+
+- `strict: true` = `rank_texture <= 2 且 rank_edge <= 2`，两个独立信号**都排到第一梯队** → 直接 `solve --x`
+- `consistent`（阈值 30）已被证明太松，2026-12-11 下午 7 张大碎片里放行了 5 张错的
+
+实测：`strict` 两次命中、0 次误判；`consistent` 5 次误放行。详见 [docs/findings.md](docs/findings.md) 第 9 节。
+
+碎片宽度 < `MIN_PUZZLE_WIDTH`（22）时 `solve` 会直接抛 `PuzzleTooSmall` 并返回退出码 2，
+**不浪费一次 verify 提交**——这种图上任何统计信号都不可靠，刷新换图更划算。
 
 ---
 
 ## 6. 已知限制
 
-- **自动定位只是启发式。** `vote` 在灰度+放大后用纹理/边缘两信号投票，实测能命中（误差 1px），但**不是稳定算法**：画面里同类物体多时信号会互斥，`consistent=false` 就该停手。没有 100% 的自动解法。
+- **自动定位是启发式，但判据可以很硬。** `vote` 在灰度+放大后用纹理/边缘两信号投票；只有 `strict`（两个信号都排第一梯队）才直接拖，实测 2/2 命中。碎片宽 < 22 直接跳过。
+- **`passed` 不是成功判据。** 它只看弹窗 class 含不含 `hidden`，换图那一瞬间同样是 true。真判据是 `POST /api/v1/notebooks` 返回 200，或实例状态变 `Starting`。
+- **绝对不要拦 captcha 域名。** 用 `Network.setBlockedURLs` 拦 `*captcha-open*.aliyuncs.com*` 会顺手拦掉 verify 请求，SDK 拿不到凭证，生成的 `CaptchaVerify` 必被服务端拒（403 10018910003），而弹窗会正常关闭，极具迷惑性。
 - **必须有头 + 真实环境。** headless、无 GPU、屏幕外窗口都会显著降低通过率；窗口被遮挡时即使开了焦点模拟，也建议把窗口挪回可见区域。
 - **有时效。** 弹窗停留约 3–5 分钟会变「验证超时」，此时怎么拖都判失败；分析与拖动要压在 60–90 秒内。
 - **失败即换图。** 一张挑战只给一次机会；失败后 `bg`/`pz` 的 MD5 会变，不能用旧答案重试。
@@ -267,10 +276,11 @@ aliyun-captcha-v3-inpaint-solver/
 
 ## 8. 版本记录
 
-当前：**v0.3.0** · 2026-12-11 · Python 3.10+ / Chrome 158 headful 实测
+当前：**v0.4.0** · 2026-12-11 · Python 3.10+ / Chrome 158 headful 实测
 
 | 版本 | 日期 | 变更 |
 |---|---|---|
+| v0.4.0 | 2026-12-11 | **判据收紧**：`Candidate.strict`（rank 双第一）取代 `consistent`；`MIN_PUZZLE_WIDTH=22` + `PuzzleTooSmall`，碎图不再浪费提交；两次完整启动实测 2/2 命中；补第 9 节 findings |
 | v0.3.0 | 2026-12-11 | 新增 `vote`：灰度 + 放大 4× + 纹理/边缘双信号投票；实测命中（x=188 vs 实际 189）；`__init__` 改延迟导入，离线工具不再依赖 websocket-client |
 | v0.2.0 | 2026-12-11 | 首次公开：CDP 会话、二次映射反解、焦点模拟、对照图工具、魔搭示例；记录 9 组失败实验与一次成功案例 |
 | v0.1.0 | 2026-12-11 | 内部实验脚本（未公开） |

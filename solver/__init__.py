@@ -8,6 +8,8 @@ from .mapping import calibrate, drag_for, puzzle_left
 from .vote import Candidate, VoteResult, render_candidates, vote
 
 __all__ = [
+    "MIN_PUZZLE_WIDTH",
+    "PuzzleTooSmall",
     "CaptchaSession",
     "InspectResult",
     "State",
@@ -19,11 +21,11 @@ __all__ = [
     "Candidate",
     "VoteResult",
 ]
-__version__ = "0.3.0"
+__version__ = "0.4.0"
 
 
 def __getattr__(name):
-    if name in {"CaptchaSession", "InspectResult", "State"}:
+    if name in {"CaptchaSession", "InspectResult", "State", "MIN_PUZZLE_WIDTH", "PuzzleTooSmall"}:
         from . import solve
 
         return getattr(solve, name)

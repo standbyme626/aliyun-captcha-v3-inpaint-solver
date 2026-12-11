@@ -44,6 +44,19 @@ class Candidate:
         """
         return 0 <= self.rank_texture < 30 and 0 <= self.rank_edge < 30
 
+    @property
+    def strict(self) -> bool:
+        """texture 与 edge 是否**都排到第一梯队**（前 3 名）。
+
+        阈值 30 太松：实测两轮共 7 张大碎片里，有 5 张被 `agreed` 放行但拖过去全 403。
+        收紧到 2 之后，两次成功案例的 rank 分别是 (905, 1, 0) 和 (1001, 1, 0)，
+        而被否掉的 5 张长这样：(1070, 0, 22)、(24, 394, 40)、(18, 9, 173)、
+        (599, 5, 56)、(104, 24, 13)——都是一个信号第一、另一个几十名开外。
+
+        规律：真缺口的两个特征会同时达到极值；伪峰只能骗过其中一个。
+        """
+        return 0 <= self.rank_texture <= 2 and 0 <= self.rank_edge <= 2
+
     def to_dict(self) -> dict:
         return {
             "x": round(self.x, 1),
@@ -57,6 +70,7 @@ class Candidate:
                 "edge": self.rank_edge,
             },
             "agreed": self.agreed,
+            "strict": self.strict,
         }
 
 
@@ -66,18 +80,26 @@ class VoteResult:
     content_y: tuple[int, int]
     candidates: list[Candidate] = field(default_factory=list)
     consistent: bool = False
+    strict: bool = False
 
     def to_dict(self) -> dict:
+        top = self.candidates[0] if self.candidates else None
+        if top is not None and top.strict:
+            advice = "texture/edge 都排第一梯队，可以直接拖 x=%s" % round(top.x, 1)
+        elif self.consistent and top is not None:
+            advice = (
+                "只有弱一致（rank=%s），拖过去大概率失败；建议刷新换图或看图确认"
+                % [top.rank_gray, top.rank_texture, top.rank_edge]
+            )
+        else:
+            advice = "信号不一致，建议换图"
         return {
             "puzzle_width": self.puzzle_width,
             "content_y": list(self.content_y),
             "consistent": self.consistent,
+            "strict": self.strict,
             "candidates": [c.to_dict() for c in self.candidates],
-            "advice": (
-                "texture/edge 一致，可以直接拖 x=%s" % self.candidates[0].x
-                if self.consistent and self.candidates
-                else "信号不一致，建议看图确认或改人工"
-            ),
+            "advice": advice,
         }
 
 
@@ -168,11 +190,13 @@ def vote(bg_bgr: np.ndarray, pz_bgra: np.ndarray, scale: int = 4, topk: int = 5)
         )
 
     consistent = bool(cands and cands[0].agreed)
+    strict = bool(cands and cands[0].strict)
     return VoteResult(
         puzzle_width=W,
         content_y=(y0, y1),
         candidates=cands,
         consistent=consistent,
+        strict=strict,
     )
 
 

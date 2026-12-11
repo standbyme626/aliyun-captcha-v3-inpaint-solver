@@ -65,6 +65,33 @@ class CDP:
         self.ws.send(json.dumps({"id": self._id, "method": method, "params": params or {}}))
         return self._id
 
+    def call(self, method: str, params: dict | None = None, timeout_ms: int = 20_000) -> Any:
+        """发一条命令并等回执（需要返回值时用这个，fire() 只发不等）。"""
+        if not self.ws:
+            raise CDPError("not connected")
+        self._id += 1
+        req_id = self._id
+        self.ws.send(json.dumps({"id": req_id, "method": method, "params": params or {}}))
+        deadline = time.time() + timeout_ms / 1000
+        while time.time() < deadline:
+            msg = json.loads(self.ws.recv())
+            if msg.get("id") != req_id:
+                continue
+            if "error" in msg:
+                raise CDPError(str(msg["error"])[:300])
+            return msg.get("result")
+        raise CDPError("call timeout")
+
+    def shoot(self, out_path: str, timeout_ms: int = 20_000) -> str:
+        """整页截图。**拖动过程中不要用**（会把 puzzle.left 顶到 260）。"""
+        import base64
+
+        r = self.call("Page.captureScreenshot", {"format": "png"}, timeout_ms)
+        data = base64.b64decode(r["data"])
+        with open(out_path, "wb") as f:
+            f.write(data)
+        return out_path
+
     def eval(self, js: str, timeout_ms: int = 15_000) -> Any:
         """执行 JS 并返回 by-value 结果。"""
         if not self.ws:

@@ -48,6 +48,8 @@ def main(argv: list[str] | None = None) -> int:
     p = sub.add_parser("solve", help="按已知目标 x 拖动")
     p.add_argument("--x", type=float, required=True, help="缺口左边缘 x（0..背景宽-拼图宽）")
     p.add_argument("--steps", type=int, default=30)
+    p.add_argument("--force", action="store_true",
+                   help="碎片宽度 < MIN_PUZZLE_WIDTH 时也强行拖（默认拒绝并建议刷新）")
     p.add_argument("--reverse-x", action="store_true", help="把 x 当作 puzzle.left 反查 drag（调试用）")
 
     p = sub.add_parser("mapping", help="查看/反解映射")
@@ -89,10 +91,17 @@ def main(argv: list[str] | None = None) -> int:
         res = vote_fn(bg_img, pz_img, scale=args.scale, topk=args.topk)
         render_candidates(bg_img, pz_img, res.candidates, args.out)
         _print(res.to_dict())
-        if res.consistent:
+        if res.strict:
             print(f"\n可直接: python -m solver solve --x {res.candidates[0].x:.0f}", file=sys.stderr)
+        elif res.consistent:
+            top = res.candidates[0]
+            print(
+                "\n弱一致（rank=%s），拖过去大概率失败；建议刷新换图。"
+                % [top.rank_gray, top.rank_texture, top.rank_edge],
+                file=sys.stderr,
+            )
         else:
-            print("\n信号不一致，先看 " + args.out + " 再决定，或改人工。", file=sys.stderr)
+            print("\n信号不一致，刷新换图（看 " + args.out + " 也没用）。", file=sys.stderr)
         return 0
 
     from .solve import CaptchaSession
@@ -110,8 +119,21 @@ def main(argv: list[str] | None = None) -> int:
 
 
         elif args.cmd == "solve":
-            out = session.drag_to(args.x, steps=args.steps)
+            from .solve import MIN_PUZZLE_WIDTH, PuzzleTooSmall
+
+            try:
+                out = session.drag_to(args.x, steps=args.steps, force=args.force)
+            except PuzzleTooSmall as e:
+                print(f"skip: {e}", file=sys.stderr)
+                print(f'提示：点 #aliyunCaptcha-btn-refresh 换一张宽 >= {MIN_PUZZLE_WIDTH} 的图',
+                      file=sys.stderr)
+                return 2
             _print(out)
+            print(
+                "注意：passed 只表示弹窗 class 含 hidden，换图瞬间也会是 true；"
+                "真正的判据是 POST /api/v1/notebooks 返回 200。",
+                file=sys.stderr,
+            )
             return 0 if out["passed"] else 1
     finally:
         session.close()

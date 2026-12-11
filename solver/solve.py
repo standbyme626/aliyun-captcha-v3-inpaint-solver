@@ -23,6 +23,18 @@ DEFAULT_SEL = {
     "close": "aliyunCaptcha-btn-close",
 }
 
+MIN_PUZZLE_WIDTH = 22
+"""碎片宽度低于此值就别打了，直接刷新换图。
+
+实测 11×14、13×32 这类碎片的 alpha 面积不到 300 像素，任何统计信号都分不清
+「缺口被抹平」和「画面本来就平」。刷新的成本是一秒多，提交一次 verify 的成本
+是一次风控计数——用后者去赌前者不划算。
+"""
+
+
+class PuzzleTooSmall(RuntimeError):
+    """碎片太窄/信息量不足，应当刷新换图而不是硬拖。"""
+
 
 @dataclass
 class State:
@@ -42,10 +54,15 @@ class State:
     def passed(self) -> bool:
         return "hidden" in self.popup_class
 
+    @property
+    def too_small(self) -> bool:
+        return 0 < self.puzzle_width < MIN_PUZZLE_WIDTH
+
     def to_dict(self) -> dict[str, Any]:
         return {
             "visible": self.visible,
             "passed": self.passed,
+            "too_small": self.too_small,
             "popup": self.popup_class,
             "text": self.text,
             "puzzle_left": round(self.puzzle_left, 2),
@@ -173,12 +190,32 @@ class CaptchaSession:
             self.cdp.click(d["x"], d["y"])
             time.sleep(settle)
 
-    def drag_to(self, target_x: float, steps: int = 30, settle: float = 2.8) -> dict[str, Any]:
+    def drag_to(
+        self,
+        target_x: float,
+        steps: int = 30,
+        settle: float = 2.8,
+        force: bool = False,
+    ) -> dict[str, Any]:
         """把拼图拖到 target_x（缺口左边缘），返回结果。
 
         拖动前一定先开焦点模拟，否则 mousePressed 会被内核静默丢弃。
+
+        碎片宽度 < MIN_PUZZLE_WIDTH 时直接抛 `PuzzleTooSmall`，不做无谓提交
+        （这种图上任何信号都不可信，见 MIN_PUZZLE_WIDTH 的说明）。
+        确实要强拖就传 `force=True`。
+
+        注意：返回的 `passed` 只反映 `popup.className` 是否含 hidden，
+        **换图瞬间它也会是 true**，所以它不能当作"服务端接受了"的证据。
+        真正的判据是 `POST /api/v1/notebooks` 的 HTTP 状态码（200 才算过）。
         """
         import time
+
+        st0 = self.state()
+        if st0.too_small and not force:
+            raise PuzzleTooSmall(
+                f"puzzle width {st0.puzzle_width} < {MIN_PUZZLE_WIDTH}；刷新换图，别浪费提交"
+            )
 
         self.cdp.set_focus_emulation(True)
         x0, y0 = self.slider_center()
