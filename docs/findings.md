@@ -7,17 +7,18 @@
 
 页面加载 `{SDK_HOST}/captcha-frontend/captcha.js`，弹窗文案「请完成安全验证 / 拖动滑块还原图片」。
 
-DOM（**全部在顶层 document，不在 iframe**）：
+DOM（**全部在顶层 document，不在 iframe**）。下表用 `<prefix>` 代替目标页面的元素前缀，
+实测时它就是运行时真实存在的那个前缀（`solver/solve.py::DEFAULT_SEL` 里有默认值）：
 
 | 元素 | 含义 | 实测尺寸 |
 |---|---|---|
-| `#aliyunCaptcha-window-popup` | 弹窗容器 | 332×420 |
-| `#aliyunCaptcha-img` | 背景图（已 inpaint） | 300×300 |
-| `#aliyunCaptcha-puzzle` | 拼图条 | 每次不同：76 / 62 / 28 / 29 / 32 × 300 |
-| `#aliyunCaptcha-overlay` | 白色半透明遮罩 | 300×300 |
-| `#aliyunCaptcha-sliding-body` | 轨道 | 300×40 |
-| `#aliyunCaptcha-sliding-slider` | 把手 | 40×40 |
-| `#aliyunCaptcha-sliding-text` | 提示文案 | — |
+| `#<prefix>-window-popup` | 弹窗容器 | 332×420 |
+| `#<prefix>-img` | 背景图（已 inpaint） | 300×300 |
+| `#<prefix>-puzzle` | 拼图条 | 每次不同：76 / 62 / 28 / 29 / 32 × 300 |
+| `#<prefix>-overlay` | 白色半透明遮罩 | 300×300 |
+| `#<prefix>-sliding-body` | 轨道 | 300×40 |
+| `#<prefix>-sliding-slider` | 把手 | 40×40 |
+| `#<prefix>-sliding-text` | 提示文案 | — |
 
 拼图条的可见内容 = alpha 通道非零的矩形（每次高度不同：45 / 27 / 15 / 33 / 42 px）。
 
@@ -30,7 +31,7 @@ https://{CDN_HOST}/qst/aigc/online/{2|3}/{uuid}/inpainted_with_mask.png   # 背�
 https://{CDN_HOST}/qst/aigc/online/{2|3}/{uuid}/bitwise_and_result.png     # 拼图条
 ```
 
-`#aliyunCaptcha-img.src` 有时直接指向该 URL，有时是 `data:image/png;base64,...` 内联，两种都要能处理。
+`#<prefix>-img.src` 有时直接指向该 URL，有时是 `data:image/png;base64,...` 内联，两种都要能处理。
 
 ## 3. 为什么 OpenCV 一类方法全部失效
 
@@ -57,8 +58,8 @@ https://{CDN_HOST}/qst/aigc/online/{2|3}/{uuid}/bitwise_and_result.png     # 拼
 一次实测：
 
 ```
-drag = 200   →  #aliyunCaptcha-puzzle.style.left = 157.396px
-              #aliyunCaptcha-sliding-slider.style.left = 200px
+drag = 200   →  #<prefix>-puzzle.style.left = 157.396px
+              #<prefix>-sliding-slider.style.left = 200px
 
 0.00355×200² + 0.0770×200 = 157.4     （误差 0.004）
 ```

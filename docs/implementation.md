@@ -170,7 +170,7 @@ strict = rank_texture <= 2 and rank_edge <= 2
 {CDN_HOST}/qst/aigc/online/{2|3}/{uuid}/bitwise_and_result.png     ← 拼图条
 ```
 
-从 `#aliyunCaptcha-img.src` 拿到 URL，`data:image/png;base64,` 内联和 http 直链两种都要处理。
+从 `#<prefix>-img.src` 拿到 URL，`data:image/png;base64,` 内联和 http 直链两种都要处理。
 
 ### 3.2 焦点模拟：不解这个，后面全白干
 

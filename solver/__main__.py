@@ -125,8 +125,10 @@ def main(argv: list[str] | None = None) -> int:
                 out = session.drag_to(args.x, steps=args.steps, force=args.force)
             except PuzzleTooSmall as e:
                 print(f"skip: {e}", file=sys.stderr)
-                print(f'提示：点 #aliyunCaptcha-btn-refresh 换一张宽 >= {MIN_PUZZLE_WIDTH} 的图',
-                      file=sys.stderr)
+                print(
+                    f'提示：点刷新按钮（#{session.sel["refresh"]}）换一张宽 >= {MIN_PUZZLE_WIDTH} 的图',
+                    file=sys.stderr,
+                )
                 return 2
             _print(out)
             print(

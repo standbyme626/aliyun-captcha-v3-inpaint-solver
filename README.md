@@ -90,7 +90,7 @@
 solver.CaptchaSession ──HTTP /json/list──▶ Chrome DevTools 端点
       │  WebSocket (CDP)                        │
       │                                          ▼
-      ├─ Runtime.evaluate  ─────────────▶  页面 DOM（#aliyunCaptcha-*）
+      ├─ Runtime.evaluate  ─────────────▶  页面 DOM（#<prefix>-*）
       ├─ Input.dispatchMouseEvent ──────▶  真实输入管线（isTrusted）
       ├─ Emulation.setFocusEmulationEnabled
       │
